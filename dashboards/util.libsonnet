@@ -9,7 +9,7 @@ local query = variable.query;
 {
   filters(config):: {
     local this = self,
-    cluster: '%(clusterLabel)s="$cluster"' % config,
+    cluster: '%(clusterLabel)s=~"$cluster"' % config,
     job: 'job=~"$job"',
     instanceFilter: 'instance=~"$instance"',
 
@@ -49,12 +49,15 @@ local query = variable.query;
 
     cluster:
       query.new(
-        config.clusterLabel,
+        'cluster',
         'label_values(probe_success{}, %(clusterLabel)s)' % config,
       ) +
       query.withDatasourceFromVariable(this.datasource) +
       query.withSort() +
       query.generalOptions.withLabel('Cluster') +
+      query.selectionOptions.withMulti(true) +
+      // Defaults to all clusters, which also matches probes without a cluster label.
+      query.selectionOptions.withIncludeAll(true, '.*') +
       query.refresh.onLoad() +
       query.refresh.onTime() +
       (
